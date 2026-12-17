@@ -99,5 +99,52 @@ function navigate(page){if(page===currentPage)return;stop();const prev=currentPa
 function closeLearning(){navigate(lastTrainingPage)}
 document.querySelectorAll('#bottomNav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));document.querySelectorAll('#learnTabs button').forEach(b=>b.onclick=()=>{learnKind=b.dataset.kind;renderLearning()});$('learnRange').onchange=()=>{learnWindow=$('learnRange').value;renderLearning()};$('learnReset').onclick=()=>{if(!confirm('重置当前类别的所有统计及学习曲线？'))return;clearLearning(learnKind);if(learnKind==='degree'){stats=Array.from({length:7},()=>({n:0,c:0}));save()}else{icStats[learnKind]={};try{localStorage.setItem('ear-ic-stats',JSON.stringify(icStats))}catch{}}renderLearning()};
 $('learnPractice').onclick=()=>{let kind=learnKind,focus=learnFocus.slice();if(kind==='degree'){navigate('degree');let value=focus.map(Number).sort((a,b)=>a-b).join(',');let sel=$('pool');if(!Array.from(sel.options).some(o=>o.value===value))sel.add(new Option('专项：'+value,value));sel.value=value;mode='quiz';fresh()}else{navigate('ic');listening=false;$('icListen').hidden=true;$('icQuiz').hidden=false;icMode=kind;icPrefs[kind].pool='custom';icPrefs[kind].custom=focus;icControls();icFresh()}};
-fresh();if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+// Persist only configuration, never an in-progress question or playback state.
+const preferenceKey='ear-preferences-v1';
+const preferenceSelects=['instrument','target','pool','genre','back','harmony','ending','speed','icRange','listenRoot','listenStyle','learnRange'];
+const preferenceChecks=['random','adaptive','auto'];
+function savePreferences(){
+  try{
+    const selects=Object.fromEntries(preferenceSelects.map(id=>[id,$(id).value]));
+    const checks=Object.fromEntries(preferenceChecks.map(id=>[id,$(id).checked]));
+    localStorage.setItem(preferenceKey,JSON.stringify({selects,checks,mode,icMode,listening,icPrefs,currentPage,lastTrainingPage,learnKind,learnWindow}));
+  }catch{}
+}
+function restorePreferences(){
+  let p;try{p=JSON.parse(localStorage.getItem(preferenceKey)||'null')}catch{}
+  if(!p||typeof p!=='object')return false;
+  for(const id of preferenceSelects){
+    let value=p.selects?.[id],el=$(id);
+    if(id==='pool'&&typeof value==='string'&&/^[1-7](,[1-7]){1,6}$/.test(value)&&new Set(value.split(',')).size===value.split(',').length&&!Array.from(el.options).some(o=>o.value===value))el.add(new Option('专项：'+value,value));
+    if(typeof value==='string'&&Array.from(el.options).some(o=>o.value===value))el.value=value;
+  }
+  for(const id of preferenceChecks)if(typeof p.checks?.[id]==='boolean')$(id).checked=p.checks[id];
+  if(['quiz','listen'].includes(p.mode))mode=p.mode;
+  for(const kind of ['interval','chord']){
+    const saved=p.icPrefs?.[kind],pref=icPrefs[kind],catalog=kind==='interval'?intervals:qualities;
+    if(!saved||typeof saved!=='object')continue;
+    if(sets[kind].some(x=>x[0]===saved.pool))pref.pool=saved.pool;
+    if((kind==='interval'?['up','down','together','mixed']:['together','arp','mixed']).includes(saved.style))pref.style=saved.style;
+    if(Array.isArray(saved.custom)){const keys=[...new Set(saved.custom)].filter(key=>catalog.some(x=>x[0]===key));if(keys.length>=2)pref.custom=keys}
+  }
+  if(['interval','chord'].includes(p.icMode))icMode=p.icMode;
+  listening=p.listening===true;
+  if(['30','100','all'].includes(p.learnWindow))learnWindow=p.learnWindow;
+  else learnWindow=$('learnRange').value;
+  $('icListen').hidden=!listening;$('icQuiz').hidden=listening;
+  if(['ic','stats'].includes(p.currentPage))navigate(p.currentPage);else fresh();
+  if(['degree','ic'].includes(p.lastTrainingPage))lastTrainingPage=p.lastTrainingPage;
+  if(['degree','interval','chord'].includes(p.learnKind))learnKind=p.learnKind;
+  if(currentPage==='stats')renderLearning();
+  return true;
+}
+if(!restorePreferences())fresh();
+document.addEventListener('change',event=>{
+  if(event.target.matches('select,input[type="checkbox"]'))savePreferences();
+});
+document.addEventListener('click',event=>{
+  if(event.target.closest('#bottomNav button,#tabs button,#icTabs button,#learnTabs button,#learnPractice'))savePreferences();
+});
+window.addEventListener('pagehide',savePreferences);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script></html>
