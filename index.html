@@ -12,7 +12,7 @@ $('target').add(new Option('随机目标音（C4–B4）','random'));for(let i=6
 $('degreeChordRoot').add(new Option('随机根音（C3–B3）','random3'));
 $('degreeChordRoot').add(new Option('随机根音（C4–B4）','random4'));
 for(let i=48;i<72;i++)$('degreeChordRoot').add(new Option('固定根音 '+pitchName(i),i));
-$('degreeChordRoot').value='64';
+$('degreeChordRoot').value='random3';
 function pool(){return mode==='listen'?[1,2,3,4,5,6,7]:$('pool').value.split(',').map(Number)}
 const pianoSamples=new Map(),sampleLevels=new Map(),sampleRoot='https://tonejs.github.io/audio/salamander/',sampleKeys=[];for(let oct=1;oct<=7;oct++)for(let [pc,name] of [[0,'C'],[3,'Ds'],[6,'Fs'],[9,'A']])sampleKeys.push([12*(oct+1)+pc,name+oct+'.mp3']);let pianoLoading=null;
 async function loadPiano(){if(pianoSamples.size===sampleKeys.length)return;if(pianoLoading)return pianoLoading;$('sampleStatus').hidden=false;$('sampleStatus').textContent='正在加载真实钢琴采样…';pianoLoading=(async()=>{let pending=sampleKeys.filter(([m])=>!pianoSamples.has(m)),done=sampleKeys.length-pending.length;let results=await Promise.allSettled(Array.from({length:5},async()=>{while(pending.length){let [m,file]=pending.shift(),url=sampleRoot+file,res,cache;try{if('caches'in window){cache=await caches.open('ear-salamander-samples-v1');res=await cache.match(url)}}catch{}if(!res){res=await audioDeadline(fetch(url),12000);if(!res.ok)throw Error('sample unavailable');if(cache)try{await cache.put(url,res.clone())}catch{}}let buffer=await audioDeadline(ac.decodeAudioData(await audioDeadline(res.arrayBuffer(),12000)),12000);pianoSamples.set(m,buffer);sampleLevels.set(m,measureSample(buffer));done++;$('sampleStatus').textContent='正在加载真实钢琴采样 '+done+'/'+sampleKeys.length}}));if(results.some(x=>x.status==='rejected')||pianoSamples.size!==sampleKeys.length)throw Error('sample loading incomplete');$('sampleStatus').textContent='真实钢琴采样已就绪';setTimeout(()=>{if($('sampleStatus').textContent==='真实钢琴采样已就绪')$('sampleStatus').hidden=true},1800)})().catch(e=>{$('sampleStatus').textContent='钢琴采样加载失败，请重试或选择模拟钢琴。';throw e}).finally(()=>{pianoLoading=null});return pianoLoading}
@@ -304,7 +304,7 @@ function savePreferences(){
   try{
     const selects=Object.fromEntries(preferenceSelects.map(id=>[id,$(id).value]));
     const checks=Object.fromEntries(preferenceChecks.map(id=>[id,$(id).checked]));
-    localStorage.setItem(preferenceKey,JSON.stringify({selects,checks,autoPlayOptInVersion:1,progFocus,mode,icMode,listening,icPrefs,currentPage,lastTrainingPage,learnKind,learnWindow}));
+    localStorage.setItem(preferenceKey,JSON.stringify({selects,checks,chordRootVersion:2,autoPlayOptInVersion:1,progFocus,mode,icMode,listening,icPrefs,currentPage,lastTrainingPage,learnKind,learnWindow}));
   }catch{}
 }
 function restorePreferences(){
@@ -316,10 +316,11 @@ function restorePreferences(){
     if(id==='pool'&&typeof value==='string'&&/^[1-7](,[1-7]){1,6}$/.test(value)&&new Set(value.split(',')).size===value.split(',').length&&!Array.from(el.options).some(o=>o.value===value))el.add(new Option('专项：'+value,value));
     if(typeof value==='string'&&Array.from(el.options).some(o=>o.value===value))el.value=value;
   }
-  // Preserve previously selected chord root for existing users.
-  if(!p.selects?.degreeChordRoot&&typeof p.selects?.target==='string'){
-    let root=p.selects.target==='random'?'random4':p.selects.target;
-    if(Array.from($('degreeChordRoot').options).some(o=>o.value===root))$('degreeChordRoot').value=root;
+  // Migrate legacy roots once, preserving fixed pitch classes except the old E4 default.
+  if(p.chordRootVersion!==2){
+    const old=p.selects?.degreeChordRoot??p.selects?.target;
+    const n=Number(old);
+    $('degreeChordRoot').value=Number.isInteger(n)&&n>=48&&n<72&&n!==64?String(48+n%12):'random3';
   }
   for(const id of preferenceChecks)if(id!=='auto'&&typeof p.checks?.[id]==='boolean')$(id).checked=p.checks[id];
   // Preserve the intent of the legacy combined setting when first upgrading.
