@@ -12,16 +12,51 @@ A lightweight, mobile-friendly progressive web app for functional ear training, 
 - Real piano samples and synthesized instruments.
 - Local practice statistics and PWA support.
 
-## Development
+## Running locally
 
-No build step or npm dependencies are required. From the repository root, start any static server and open the printed URL, e.g.:
+No build step or npm dependencies are required. Serve the repository root with any static file server, then open the printed URL in your browser.
 
-- `node serve.mjs` (Node 18+, no dependencies; optional port: `node serve.mjs 8080`), or
-- `python3 -m http.server 8000`
+### Node (included, no dependencies)
+
+Requires Node.js 18+.
+
+```sh
+node serve.mjs
+# -> Functional Ear Trainer: http://localhost:8000/  (Ctrl+C to stop)
+```
+
+Use a different port by passing it as an argument:
+
+```sh
+node serve.mjs 8080
+# -> http://localhost:8080/
+```
+
+Alternatively, set the `PORT` environment variable:
+
+```sh
+PORT=8080 node serve.mjs            # macOS/Linux
+$env:PORT = 8080; node serve.mjs    # Windows PowerShell
+```
+
+`serve.mjs` listens on `127.0.0.1`, serves files from the repository root, and disables browser caching for local development. Stop it with `Ctrl+C`.
+
+### Python (alternative)
+
+```sh
+python3 -m http.server 8000
+# Windows: py -m http.server 8000
+```
+
+Then open <http://localhost:8000/> in your browser.
+
+### Production
 
 The production app is hosted on Vercel.
 
-`node test/ui-probe.mjs` runs a headless Chrome/Edge check of the page controls (play/replay label, target note only, resolve, zh/en switching, tension and reference-chord modes, free-listen tabs and chord root ranges). It needs no dependencies beyond an installed Chrome or Edge (set `CHROME_PATH` to override the browser).
+## Testing
+
+`node test/ui-probe.mjs` runs a headless Chrome/Edge check of the page controls (play/replay label, target note only, resolve, zh/en switching, tension and reference-chord modes, free-listen tabs, chord root ranges, review triads, and chord-pool stats). It needs no dependencies beyond an installed Chrome or Edge (set `CHROME_PATH` to override the browser).
 
 ## License
 
