@@ -14,7 +14,14 @@ A lightweight, mobile-friendly progressive web app for functional ear training, 
 
 ## Development
 
-No build step or npm dependencies are required. From the repository root, run `python3 -m http.server 8000` and open `http://localhost:8000`. The production app is hosted on Vercel.
+No build step or npm dependencies are required. From the repository root, start any static server and open the printed URL, e.g.:
+
+- `node serve.mjs` (Node 18+, no dependencies; optional port: `node serve.mjs 8080`), or
+- `python3 -m http.server 8000`
+
+The production app is hosted on Vercel.
+
+`node test/ui-probe.mjs` runs a headless Chrome/Edge check of the page controls (play/replay label, target note only, resolve, zh/en switching, tension and reference-chord modes, free-listen tabs and chord root ranges). It needs no dependencies beyond an installed Chrome or Edge (set `CHROME_PATH` to override the browser).
 
 ## License
 
