@@ -278,6 +278,57 @@ const TEST = String.raw`(async function(){
   $('langToggle').click();
   await sleep(200);
 
+  // --- merged upstream: review triads + chord-pool stats localisation ---
+  document.querySelector('#bottomNav button[data-page="ic"]').click();
+  await sleep(200);
+  document.querySelector('#icTabs button[data-ic="chord"]').click();
+  await sleep(200);
+  $('refEvery').value = '0';
+  $('refEvery').dispatchEvent(new Event('change', { bubbles: true }));
+  $('icPool').value = 'sevenths';
+  $('icPool').dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(200);
+  take();
+  $('icPlay').click();
+  await sleep(7000);
+  document.querySelector('#icAnswers button').click();
+  await sleep(200);
+  out.reviewZh = {
+    hidden: $('icTriad').hidden,
+    labels: Array.from(document.querySelectorAll('#icTriad button')).map(b => b.textContent),
+    split: $('icSplit').textContent,
+    replay: $('icReplay').textContent
+  };
+  const reviewBtn = document.querySelector('#icTriad button');
+  if (reviewBtn) { reviewBtn.click(); await sleep(400); }
+  out.reviewZh.splitAfter = $('icSplit').textContent;
+  $('langToggle').click();
+  await sleep(200);
+  out.reviewEn = {
+    labels: Array.from(document.querySelectorAll('#icTriad button')).map(b => b.textContent),
+    split: $('icSplit').textContent,
+    replay: $('icReplay').textContent
+  };
+  $('langToggle').click();
+  await sleep(200);
+  document.querySelector('#bottomNav button[data-page="stats"]').click();
+  await sleep(250);
+  out.chordPoolZh = {
+    panelHidden: $('chordStatsPanel').hidden,
+    label: document.querySelector('#chordStatsPanel label').firstChild.textContent,
+    options: Array.from($('chordStatsPool').options).map(o => o.textContent),
+    reset: $('learnReset').textContent,
+    note: $('learnHistoryNote').textContent
+  };
+  $('langToggle').click();
+  await sleep(250);
+  out.chordPoolEn = {
+    label: document.querySelector('#chordStatsPanel label').firstChild.textContent,
+    options: Array.from($('chordStatsPool').options).map(o => o.textContent),
+    reset: $('learnReset').textContent,
+    note: $('learnHistoryNote').textContent
+  };
+
   const pre = document.createElement('pre');
   pre.id = 'probeOut';
   pre.textContent = JSON.stringify(out, null, 1);
@@ -396,6 +447,10 @@ check('free listen alt tab (zh)', eq(r.listenTabsZh, ['基础和弦', '变化音
 check('free listen alt audition works', r.listenAltPlayed.tones > 0 && r.listenAltPlayed.replayDisabled === false && r.listenAltPlayed.feedback.includes('7'), r.listenAltPlayed);
 check('free listen alt tab (en)', r.listenAltEn.intro.startsWith('Tap the plain dominant seventh') && r.listenAltEn.chords[0].includes('Plain dominant 7th'), r.listenAltEn);
 check('chord degree root setting (zh/en)', r.chordRootZh.noteHidden === true && r.chordRootZh.rootHidden === false && r.chordRootZh.rootOptions.some(x => x.includes('随机根音（C3–B3）')) && r.chordRootZh.rootOptions.some(x => x.includes('固定根音 C3')) && r.chordRootZh.rootValue === 'random3' && r.chordRootEn.rootOptions.some(x => x.includes('Random root (C3–B3)')) && r.chordRootEn.rootOptions.some(x => x.includes('Fixed root C3')) && r.chordRootEn.label.includes('Chord root'), [r.chordRootZh, r.chordRootEn]);
+
+check('review triads localised and split label follows language', r.reviewZh.hidden === false && r.reviewZh.labels.length > 0 && r.reviewZh.labels.every(x => x.includes(' → ')) && r.reviewZh.split === '分解试听' && r.reviewZh.splitAfter.startsWith('分解 ') && r.reviewEn.labels.length === r.reviewZh.labels.length && r.reviewEn.labels.some(x => /Major|Minor|Dominant|Diminished/.test(x)) && r.reviewEn.split.startsWith('Arpeggio ') && r.reviewEn.replay === 'Replay question', [r.reviewZh, r.reviewEn]);
+check('chord pool stats localised (zh/en)', r.chordPoolZh && r.chordPoolEn && r.chordPoolZh.panelHidden === false && r.chordPoolZh.label === '和弦题库' && r.chordPoolZh.options.some(x => x.includes('常见七和弦') && x.includes('（当前）')) && r.chordPoolZh.reset === '重置当前和弦题库统计' && r.chordPoolZh.note.includes('按候选和弦组合分别统计') && r.chordPoolEn.label === 'Chord pool' && r.chordPoolEn.options.some(x => x.includes('Common seventh chords') && x.includes('(current)')) && r.chordPoolEn.reset === 'Reset stats for this chord pool' && r.chordPoolEn.note.includes('Stats are grouped by candidate chord set'), [r.chordPoolZh, r.chordPoolEn]);
+check('no runtime errors after review and stats scenarios', r.errors.length === 0, r.errors);
 
 log(fail ? '\n' + fail + ' check(s) failed.' : '\nAll checks passed.');
 if (process.env.UI_PROBE_OUT) fs.writeFileSync(process.env.UI_PROBE_OUT, lines.join('\n') + '\n', 'utf8');
