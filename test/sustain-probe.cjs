@@ -17,6 +17,7 @@ const server=http.createServer((req,res)=>{
  const ready=async()=>{await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>typeof fresh==='function')};
  await ready();
  assert.equal(await page.locator('#sustainTarget').isChecked(),false);
+ assert.equal(await page.locator('#sustainVolume').inputValue(),'25');
  await page.locator('details').filter({has:page.locator('#sustainTarget')}).locator('summary').click();
  assert.equal(await page.locator('#sustainVolumeLabel').isVisible(),false);
  await page.locator('#target').selectOption('60');
@@ -25,9 +26,13 @@ const server=http.createServer((req,res)=>{
  assert.equal(await page.locator('#sustainChordLabel').isVisible(),false);
  await page.locator('#play').click();
  await page.waitForFunction(()=>sustainedTarget&&sustainedTarget.key==='60');
+ assert.equal(await page.evaluate(()=>sustainedTarget.oscillators[0].type),'custom');
+ assert.equal(await page.evaluate(()=>sustainGain()),.04);
+ assert.ok(Math.abs(await page.evaluate(()=>sustainedTarget.oscillators[0].frequency.value)-261.625565)<.001);
  await page.evaluate(()=>{window.savedVoice=sustainedTarget;window.sustainTime=ac.currentTime});
  await page.locator('#sustainVolume').fill('65');
  assert.equal(await page.locator('#sustainValue').innerText(),'65%');
+ assert.ok(Math.abs(await page.evaluate(()=>sustainGain())-.104)<1e-8);
  assert.equal(await page.evaluate(()=>window.savedVoice===sustainedTarget),true);
  await page.waitForFunction(()=>played===true,{},{timeout:25000});
  await page.locator('#auto').check();
